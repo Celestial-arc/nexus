@@ -1,0 +1,1842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS — Living Engineering Environment</title>
+<style>
+/* ========== RESET & BASE ========== */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background: #0d1117;
+  color: #c9d1d9;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ========== CSS VARIABLES ========== */
+:root {
+  --bg-primary: #0d1117;
+  --bg-secondary: #161b22;
+  --bg-tertiary: #21262d;
+  --bg-elevated: #1c2128;
+  --border: #30363d;
+  --border-subtle: #21262d;
+  --text-primary: #c9d1d9;
+  --text-secondary: #8b949e;
+  --text-tertiary: #6e7681;
+  --accent-cyan: #58a6ff;
+  --accent-blue: #79c0ff;
+  --accent-violet: #a371f7;
+  --accent-green: #3fb950;
+  --accent-orange: #d29922;
+  --accent-red: #f85149;
+  --accent-pink: #f778ba;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+}
+
+/* ========== APP SHELL ========== */
+#app {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-primary);
+}
+
+/* ========== TOP BAR ========== */
+.top-bar {
+  height: 48px;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  gap: 12px;
+  flex-shrink: 0;
+  z-index: 100;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.logo-icon {
+  width: 24px;
+  height: 24px;
+  background: linear-gradient(135deg, var(--accent-cyan), var(--accent-violet));
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.project-selector {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.project-selector:hover { border-color: var(--accent-cyan); color: var(--text-primary); }
+
+.search-box {
+  flex: 1;
+  max-width: 400px;
+  position: relative;
+}
+.search-box input {
+  width: 100%;
+  height: 32px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0 32px 0 12px;
+  color: var(--text-primary);
+  font-size: 13px;
+  outline: none;
+  transition: all 0.15s;
+}
+.search-box input:focus { border-color: var(--accent-cyan); box-shadow: 0 0 0 2px rgba(88,166,255,0.15); }
+.search-box input::placeholder { color: var(--text-tertiary); }
+.search-icon {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-tertiary);
+  font-size: 13px;
+}
+
+.view-switcher {
+  display: flex;
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.view-switcher button {
+  padding: 6px 14px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+  border-right: 1px solid var(--border);
+}
+.view-switcher button:last-child { border-right: none; }
+.view-switcher button:hover { color: var(--text-primary); background: var(--bg-tertiary); }
+.view-switcher button.active {
+  background: var(--bg-tertiary);
+  color: var(--accent-cyan);
+  font-weight: 600;
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.icon-btn {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.15s;
+  font-size: 14px;
+}
+.icon-btn:hover { border-color: var(--accent-cyan); color: var(--text-primary); background: var(--bg-tertiary); }
+
+.user-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent-violet), var(--accent-pink));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+}
+
+/* ========== MAIN LAYOUT ========== */
+.main-layout {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+}
+
+/* ========== LEFT SIDEBAR ========== */
+.left-sidebar {
+  width: 260px;
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  z-index: 50;
+}
+
+.sidebar-section {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-tertiary);
+}
+
+.sidebar-header .toggle { cursor: pointer; font-size: 10px; transition: transform 0.2s; }
+.sidebar-header .toggle.collapsed { transform: rotate(-90deg); }
+
+.sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.1s;
+  border-left: 2px solid transparent;
+}
+.sidebar-item:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+.sidebar-item.active { background: rgba(88,166,255,0.08); color: var(--accent-cyan); border-left-color: var(--accent-cyan); }
+.sidebar-item .item-icon { width: 16px; height: 16px; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+.sidebar-item .item-label { flex: 1; }
+.sidebar-item .item-badge {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: var(--bg-tertiary);
+  color: var(--text-tertiary);
+}
+
+/* Node type colors */
+.nt-code { color: var(--accent-cyan); }
+.nt-arch { color: var(--accent-violet); }
+.nt-req { color: var(--accent-orange); }
+.nt-test { color: var(--accent-green); }
+.nt-doc { color: var(--accent-blue); }
+.nt-decision { color: var(--accent-pink); }
+.nt-agent { color: var(--accent-cyan); }
+
+.ai-agent-card {
+  margin: 8px 16px;
+  padding: 10px 12px;
+  background: linear-gradient(135deg, rgba(88,166,255,0.08), rgba(163,113,247,0.08));
+  border: 1px solid rgba(88,166,255,0.2);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.ai-agent-card:hover { border-color: rgba(88,166,255,0.4); background: linear-gradient(135deg, rgba(88,166,255,0.12), rgba(163,113,247,0.12)); }
+.ai-agent-card .agent-name { font-size: 13px; font-weight: 600; color: var(--accent-cyan); }
+.ai-agent-card .agent-desc { font-size: 11px; color: var(--text-tertiary); margin-top: 2px; }
+.ai-agent-card .agent-status {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--accent-green);
+}
+.ai-agent-card .status-dot {
+  width: 6px; height: 6px; border-radius: 50%; background: var(--accent-green);
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+/* ========== CANVAS AREA ========== */
+.canvas-container {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  background: var(--bg-primary);
+}
+
+.canvas-container::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle, var(--border) 1px, transparent 1px);
+  background-size: 24px 24px;
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+#canvas {
+  position: absolute;
+  width: 5000px;
+  height: 5000px;
+  transform-origin: 0 0;
+  cursor: grab;
+}
+#canvas.grabbing { cursor: grabbing; }
+
+/* ========== NODES ========== */
+.node {
+  position: absolute;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  min-width: 220px;
+  max-width: 380px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+  transition: box-shadow 0.2s, border-color 0.2s, transform 0.1s;
+  overflow: hidden;
+  cursor: pointer;
+}
+.node:hover { border-color: var(--accent-cyan); box-shadow: 0 6px 32px rgba(88,166,255,0.1); }
+.node.selected {
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 0 2px rgba(88,166,255,0.2), 0 6px 32px rgba(88,166,255,0.15);
+}
+.node.dragging { opacity: 0.9; z-index: 1000; }
+
+.node-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+}
+.node-type-icon {
+  width: 20px; height: 20px;
+  border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 700; color: #fff;
+}
+.node-type-code { background: var(--accent-cyan); }
+.node-type-arch { background: var(--accent-violet); }
+.node-type-req { background: var(--accent-orange); }
+.node-type-test { background: var(--accent-green); }
+.node-type-doc { background: var(--accent-blue); }
+.node-type-decision { background: var(--accent-pink); }
+.node-type-agent { background: linear-gradient(135deg, var(--accent-cyan), var(--accent-violet)); }
+
+.node-title {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.node-actions {
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.node:hover .node-actions { opacity: 1; }
+.node-action {
+  width: 20px; height: 20px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: var(--radius-sm);
+  color: var(--text-tertiary);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.1s;
+}
+.node-action:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+
+.node-body {
+  padding: 12px 14px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+.node-body pre {
+  background: var(--bg-primary);
+  border-radius: var(--radius-md);
+  padding: 10px;
+  margin-top: 8px;
+  font-family: "SF Mono", Monaco, "Cascadia Code", "Roboto Mono", Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-x: auto;
+  color: var(--text-primary);
+}
+.node-body pre .kw { color: var(--accent-violet); }
+.node-body pre .fn { color: var(--accent-blue); }
+.node-body pre .str { color: var(--accent-green); }
+.node-body pre .num { color: var(--accent-orange); }
+.node-body pre .comment { color: var(--text-tertiary); }
+
+.node-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+.node-meta .meta-tag {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--bg-tertiary);
+  font-size: 10px;
+}
+
+/* Connection lines */
+.connection-line {
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+}
+.connection-line svg { overflow: visible; }
+.connection-line path {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1.5;
+  transition: stroke 0.2s;
+}
+.connection-line:hover path { stroke: var(--accent-cyan); }
+.connection-line.active path { stroke: var(--accent-cyan); stroke-width: 2; }
+
+/* ========== RIGHT PANEL ========== */
+.right-panel {
+  width: 320px;
+  background: var(--bg-secondary);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  z-index: 50;
+  transition: transform 0.2s ease;
+}
+.right-panel.collapsed { transform: translateX(100%); width: 0; border: none; }
+
+.panel-header {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.panel-header h3 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.panel-close {
+  width: 24px; height: 24px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: var(--radius-sm);
+  color: var(--text-tertiary);
+  cursor: pointer;
+  font-size: 12px;
+}
+.panel-close:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+
+.panel-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+}
+.panel-content::-webkit-scrollbar { width: 6px; }
+.panel-content::-webkit-scrollbar-track { background: transparent; }
+.panel-content::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+.panel-section { margin-bottom: 20px; }
+.panel-section-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-tertiary);
+  margin-bottom: 10px;
+}
+
+.detail-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.detail-row:last-child { border-bottom: none; }
+.detail-label {
+  width: 80px;
+  font-size: 12px;
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+}
+.detail-value {
+  flex: 1;
+  font-size: 12px;
+  color: var(--text-primary);
+}
+
+.relation-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--bg-tertiary);
+  border-radius: var(--radius-md);
+  margin-bottom: 6px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.1s;
+}
+.relation-item:hover { background: var(--bg-elevated); }
+.relation-item .rel-type {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--bg-secondary);
+  color: var(--text-tertiary);
+}
+
+.ai-insight {
+  padding: 12px;
+  background: linear-gradient(135deg, rgba(88,166,255,0.06), rgba(163,113,247,0.06));
+  border: 1px solid rgba(88,166,255,0.15);
+  border-radius: var(--radius-lg);
+  margin-bottom: 10px;
+}
+.ai-insight .insight-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-cyan);
+  margin-bottom: 6px;
+}
+.ai-insight .insight-text {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+/* ========== BOTTOM BAR ========== */
+.bottom-bar {
+  height: 32px;
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  gap: 16px;
+  font-size: 11px;
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+  z-index: 100;
+}
+.bottom-bar .status-item { display: flex; align-items: center; gap: 6px; }
+.bottom-bar .status-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+}
+.bottom-bar .status-dot.ok { background: var(--accent-green); }
+.bottom-bar .status-dot.warn { background: var(--accent-orange); }
+.bottom-bar .status-dot.error { background: var(--accent-red); }
+
+/* ========== GRAPH VIEW ========== */
+.graph-view {
+  position: absolute;
+  inset: 0;
+  display: none;
+  background: var(--bg-primary);
+}
+.graph-view.active { display: block; }
+#graph-canvas { width: 100%; height: 100%; }
+
+/* ========== TIMELINE VIEW ========== */
+.timeline-view {
+  position: absolute;
+  inset: 0;
+  display: none;
+  overflow-y: auto;
+  padding: 32px;
+}
+.timeline-view.active { display: block; }
+.timeline-view::-webkit-scrollbar { width: 8px; }
+.timeline-view::-webkit-scrollbar-track { background: transparent; }
+.timeline-view::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+.timeline-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 24px;
+}
+
+.timeline {
+  position: relative;
+  padding-left: 24px;
+}
+.timeline::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--border);
+}
+
+.timeline-item {
+  position: relative;
+  padding: 0 0 24px 20px;
+}
+.timeline-item::before {
+  content: '';
+  position: absolute;
+  left: -22px;
+  top: 4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--bg-secondary);
+  border: 2px solid var(--border);
+}
+.timeline-item.commit::before { border-color: var(--accent-cyan); }
+.timeline-item.merge::before { border-color: var(--accent-violet); }
+.timeline-item.deploy::before { border-color: var(--accent-green); }
+.timeline-item.issue::before { border-color: var(--accent-orange); }
+
+.timeline-time {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  margin-bottom: 4px;
+}
+.timeline-content {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 12px 14px;
+}
+.timeline-content .tl-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+.timeline-content .tl-desc {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.timeline-content .tl-meta {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+
+/* ========== INTELLIGENCE VIEW ========== */
+.intel-view {
+  position: absolute;
+  inset: 0;
+  display: none;
+  overflow-y: auto;
+  padding: 32px;
+}
+.intel-view.active { display: block; }
+.intel-view::-webkit-scrollbar { width: 8px; }
+.intel-view::-webkit-scrollbar-track { background: transparent; }
+.intel-view::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+.intel-header {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+.intel-subheader {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 28px;
+}
+
+.intel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.intel-card {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  padding: 16px;
+  transition: all 0.15s;
+}
+.intel-card:hover { border-color: var(--accent-cyan); }
+.intel-card .card-icon {
+  width: 32px; height: 32px;
+  border-radius: var(--radius-md);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+.intel-card .card-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+.intel-card .card-desc {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+.intel-card .card-metric {
+  margin-top: 10px;
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.intel-card .card-metric-label {
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+
+/* ========== TOOLTIP ========== */
+.tooltip {
+  position: fixed;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 6px 10px;
+  font-size: 11px;
+  color: var(--text-primary);
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0;
+  transition: opacity 0.15s;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+}
+.tooltip.visible { opacity: 1; }
+
+/* ========== CONTEXT MENU ========== */
+.context-menu {
+  position: fixed;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 6px;
+  min-width: 180px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  z-index: 9999;
+  display: none;
+}
+.context-menu.visible { display: block; }
+.context-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.1s;
+}
+.context-menu-item:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+.context-menu-item .cm-icon { width: 16px; text-align: center; font-size: 12px; }
+.context-menu-divider {
+  height: 1px;
+  background: var(--border-subtle);
+  margin: 6px 0;
+}
+
+/* ========== ANIMATIONS ========== */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.node { animation: fadeIn 0.3s ease; }
+
+/* ========== RESPONSIVE ========== */
+@media (max-width: 1024px) {
+  .left-sidebar { width: 220px; }
+  .right-panel { width: 280px; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- TOP BAR -->
+  <div class="top-bar">
+    <div class="logo" onclick="resetView()">
+      <div class="logo-icon">N</div>
+      <span>NEXUS</span>
+    </div>
+    <div class="project-selector">
+      <span>saturn-api</span>
+      <span style="font-size:10px;">&#9662;</span>
+    </div>
+    <div class="search-box">
+      <input type="text" placeholder="Search nodes, code, decisions..." id="searchInput">
+      <span class="search-icon">&#8981;</span>
+    </div>
+    <div class="view-switcher">
+      <button class="active" data-view="canvas" onclick="switchView('canvas')">Canvas</button>
+      <button data-view="graph" onclick="switchView('graph')">Graph</button>
+      <button data-view="timeline" onclick="switchView('timeline')">Timeline</button>
+      <button data-view="intel" onclick="switchView('intel')">Intelligence</button>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" title="Notifications">&#128276;</button>
+      <button class="icon-btn" title="Settings">&#9881;</button>
+      <div class="user-avatar">CA</div>
+    </div>
+  </div>
+
+  <!-- MAIN LAYOUT -->
+  <div class="main-layout">
+    <!-- LEFT SIDEBAR -->
+    <div class="left-sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-header">
+          <span>Project Structure</span>
+          <span class="toggle">&#9662;</span>
+        </div>
+        <div class="sidebar-item active" onclick="focusNode('auth-service')">
+          <span class="item-icon nt-code">&#60;&#47;&#62;</span>
+          <span class="item-label">auth-service.ts</span>
+        </div>
+        <div class="sidebar-item" onclick="focusNode('user-model')">
+          <span class="item-icon nt-code">&#60;&#47;&#62;</span>
+          <span class="item-label">user.model.ts</span>
+        </div>
+        <div class="sidebar-item" onclick="focusNode('api-gateway')">
+          <span class="item-icon nt-arch">&#9638;</span>
+          <span class="item-label">API Gateway</span>
+        </div>
+        <div class="sidebar-item" onclick="focusNode('auth-tests')">
+          <span class="item-icon nt-test">&#10003;</span>
+          <span class="item-label">auth.spec.ts</span>
+        </div>
+        <div class="sidebar-item" onclick="focusNode('auth-req')">
+          <span class="item-icon nt-req">&#9632;</span>
+          <span class="item-label">Auth Requirements</span>
+        </div>
+        <div class="sidebar-item" onclick="focusNode('auth-docs')">
+          <span class="item-icon nt-doc">&#9776;</span>
+          <span class="item-label">Auth Docs</span>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-header">
+          <span>AI Agents</span>
+          <span class="toggle">&#9662;</span>
+        </div>
+        <div class="ai-agent-card" onclick="focusNode('agent-architect')">
+          <div class="agent-name">&#129302; Architect Agent</div>
+          <div class="agent-desc">Analyzes system structure & dependencies</div>
+          <div class="agent-status"><span class="status-dot"></span>Active — 3 insights</div>
+        </div>
+        <div class="ai-agent-card" onclick="focusNode('agent-security')">
+          <div class="agent-name">&#128274; Security Agent</div>
+          <div class="agent-desc">Scans for vulnerabilities & best practices</div>
+          <div class="agent-status"><span class="status-dot"></span>Active — 1 warning</div>
+        </div>
+        <div class="ai-agent-card" onclick="focusNode('agent-test')">
+          <div class="agent-name">&#129516; Test Agent</div>
+          <div class="agent-desc">Generates & maintains test coverage</div>
+          <div class="agent-status"><span class="status-dot"></span>Idle</div>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-header">
+          <span>Recent Decisions</span>
+          <span class="toggle">&#9662;</span>
+        </div>
+        <div class="sidebar-item" onclick="focusNode('dec-jwt')">
+          <span class="item-icon nt-decision">&#9679;</span>
+          <span class="item-label">JWT vs Sessions</span>
+        </div>
+        <div class="sidebar-item" onclick="focusNode('dec-rate-limit')">
+          <span class="item-icon nt-decision">&#9679;</span>
+          <span class="item-label">Rate Limiting Strategy</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- CANVAS AREA -->
+    <div class="canvas-container" id="canvasContainer">
+      <div id="canvas"></div>
+
+      <!-- Graph View -->
+      <div class="graph-view" id="graphView">
+        <canvas id="graphCanvas"></canvas>
+      </div>
+
+      <!-- Timeline View -->
+      <div class="timeline-view" id="timelineView">
+        <div class="timeline-title">Project Timeline</div>
+        <div class="timeline" id="timelineContent"></div>
+      </div>
+
+      <!-- Intelligence View -->
+      <div class="intel-view" id="intelView">
+        <div class="intel-header">Engineering Intelligence</div>
+        <div class="intel-subheader">Real-time analysis of your project's health, risks, and opportunities</div>
+        <div class="intel-grid" id="intelGrid"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="right-panel" id="rightPanel">
+      <div class="panel-header">
+        <h3 id="panelTitle">Node Details</h3>
+        <div class="panel-close" onclick="closePanel()">&#10005;</div>
+      </div>
+      <div class="panel-content" id="panelContent"></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM BAR -->
+  <div class="bottom-bar">
+    <div class="status-item"><span class="status-dot ok"></span>All systems operational</div>
+    <div class="status-item">12 nodes</div>
+    <div class="status-item">8 connections</div>
+    <div class="status-item">3 AI agents active</div>
+    <div class="status-item" style="margin-left:auto;">Zoom: <span id="zoomLevel">100%</span></div>
+    <div class="status-item">x: <span id="coordX">0</span> y: <span id="coordY">0</span></div>
+  </div>
+</div>
+
+<!-- TOOLTIP -->
+<div class="tooltip" id="tooltip"></div>
+
+<!-- CONTEXT MENU -->
+<div class="context-menu" id="contextMenu">
+  <div class="context-menu-item" onclick="createNodeAtCursor('code')"><span class="cm-icon">&#60;&#47;&#62;</span>New code node</div>
+  <div class="context-menu-item" onclick="createNodeAtCursor('arch')"><span class="cm-icon">&#9638;</span>New architecture node</div>
+  <div class="context-menu-item" onclick="createNodeAtCursor('req')"><span class="cm-icon">&#9632;</span>New requirement</div>
+  <div class="context-menu-divider"></div>
+  <div class="context-menu-item" onclick="createNodeAtCursor('decision')"><span class="cm-icon">&#9679;</span>New decision</div>
+  <div class="context-menu-item" onclick="createNodeAtCursor('agent')"><span class="cm-icon">&#129302;</span>New AI agent</div>
+</div>
+
+<script>
+
+// ========== DATA ==========
+const nodes = [
+  {
+    id: 'auth-service',
+    type: 'code',
+    title: 'auth-service.ts',
+    x: 400, y: 300,
+    content: `<span class="comment">// Authentication service with JWT</span>
+<span class="kw">export class</span> <span class="fn">AuthService</span> {
+  <span class="kw">private</span> tokenCache: <span class="fn">Map</span>&lt;<span class="kw">string</span>, <span class="kw">string</span>&gt; = <span class="kw">new</span> <span class="fn">Map</span>();
+
+  <span class="kw">async</span> <span class="fn">authenticate</span>(cred: Credentials): Promise&lt;AuthResult&gt; {
+    <span class="kw">const</span> user = <span class="kw">await</span> <span class="kw">this</span>.validate(cred);
+    <span class="kw">if</span> (!user) <span class="kw">throw new</span> <span class="fn">AuthError</span>(<span class="str">"Invalid credentials"</span>);
+    <span class="kw">return</span> <span class="kw">this</span>.<span class="fn">generateToken</span>(user);
+  }
+}`,
+    tags: ['TypeScript', 'Core'],
+    author: 'Celestial Arc',
+    updated: '2 min ago',
+    lines: 142,
+    coverage: 87
+  },
+  {
+    id: 'user-model',
+    type: 'code',
+    title: 'user.model.ts',
+    x: 750, y: 280,
+    content: `<span class="kw">export interface</span> <span class="fn">User</span> {
+  id: <span class="kw">string</span>;
+  email: <span class="kw">string</span>;
+  role: UserRole;
+  createdAt: Date;
+  lastLogin: Date;
+}
+
+<span class="kw">export enum</span> <span class="fn">UserRole</span> {
+  Admin = <span class="str">'admin'</span>,
+  Editor = <span class="str">'editor'</span>,
+  Viewer = <span class="str">'viewer'</span>
+}`,
+    tags: ['TypeScript', 'Model'],
+    author: 'Celestial Arc',
+    updated: '1 hour ago',
+    lines: 28,
+    coverage: 100
+  },
+  {
+    id: 'api-gateway',
+    type: 'arch',
+    title: 'API Gateway Architecture',
+    x: 200, y: 100,
+    content: `Microservices gateway pattern with:
+• Request routing & load balancing
+• Authentication middleware
+• Rate limiting (Redis-backed)
+• Request/response transformation
+• Circuit breaker for downstream services`,
+    tags: ['Architecture', 'Design'],
+    author: 'Celestial Arc',
+    updated: '3 hours ago'
+  },
+  {
+    id: 'auth-tests',
+    type: 'test',
+    title: 'auth.spec.ts',
+    x: 400, y: 600,
+    content: `<span class="fn">describe</span>(<span class="str">'AuthService'</span>, () => {
+  <span class="fn">it</span>(<span class="str">'should authenticate valid users'</span>, <span class="kw">async</span> () => {
+    <span class="kw">const</span> result = <span class="kw">await</span> service.<span class="fn">authenticate</span>(mockCred);
+    <span class="fn">expect</span>(result.token).toBeDefined();
+    <span class="fn">expect</span>(result.expiresIn).toBe(<span class="num">3600</span>);
+  });
+
+  <span class="fn">it</span>(<span class="str">'should reject invalid credentials'</span>, <span class="kw">async</span> () => {
+    <span class="kw">await</span> <span class="fn">expect</span>(
+      service.<span class="fn">authenticate</span>(invalidCred)
+    ).<span class="fn">rejects</span>.toThrow(<span class="str">"Invalid"</span>);
+  });
+});`,
+    tags: ['Jest', 'Unit Test'],
+    author: 'Test Agent',
+    updated: '5 min ago',
+    lines: 56,
+    coverage: 92
+  },
+  {
+    id: 'auth-req',
+    type: 'req',
+    title: 'Authentication Requirements',
+    x: 50, y: 300,
+    content: `REQ-AUTH-001: Users must authenticate via email/password or OAuth2
+REQ-AUTH-002: JWT tokens expire after 1 hour with refresh capability
+REQ-AUTH-003: Failed login attempts trigger rate limiting (5/min)
+REQ-AUTH-004: Passwords must be hashed with bcrypt (cost factor 12)
+REQ-AUTH-005: MFA optional for admin roles, enforced for super-admin`,
+    tags: ['Requirements', 'Security'],
+    author: 'Celestial Arc',
+    updated: '1 day ago'
+  },
+  {
+    id: 'auth-docs',
+    type: 'doc',
+    title: 'Authentication API Documentation',
+    x: 750, y: 550,
+    content: `## POST /api/v1/auth/login
+Authenticates a user and returns a JWT token.
+
+**Request Body:**
+\`\`\`json
+{
+  "email": "user@example.com",
+  "password": "secure_password"
+}
+\`\`\`
+
+**Response:**
+\`\`\`json
+{
+  "token": "eyJhbGciOiJIUzI1NiIs...",
+  "refreshToken": "dGhpcyBpcyBhIHJlZnJlc2g...",
+  "expiresIn": 3600
+}
+\`\`\``,
+    tags: ['Documentation', 'API'],
+    author: 'Doc Agent',
+    updated: '30 min ago'
+  },
+  {
+    id: 'agent-architect',
+    type: 'agent',
+    title: 'Architect Agent',
+    x: 550, y: 150,
+    content: `Analyzing system structure...
+
+Detected 3 circular dependencies in auth module.
+Recommended: Extract token validation into separate service.
+
+Dependency graph updated.`,
+    tags: ['AI Agent', 'Architecture'],
+    author: 'Nexus AI',
+    updated: 'Just now'
+  },
+  {
+    id: 'agent-security',
+    type: 'agent',
+    title: 'Security Agent',
+    x: 200, y: 500,
+    content: `Security scan complete.
+
+⚠️ WARNING: auth-service.ts line 34
+  Hardcoded secret detected in token generation
+
+✓ Rate limiting properly configured
+✓ Password hashing uses bcrypt
+✓ CORS headers correctly set`,
+    tags: ['AI Agent', 'Security'],
+    author: 'Nexus AI',
+    updated: '2 min ago'
+  },
+  {
+    id: 'agent-test',
+    type: 'agent',
+    title: 'Test Agent',
+    x: 600, y: 650,
+    content: `Test coverage analysis:
+
+• auth-service.ts: 87% (target: 90%)
+  Missing: error boundary cases
+
+• user.model.ts: 100% ✓
+
+Generating missing test cases...`,
+    tags: ['AI Agent', 'Testing'],
+    author: 'Nexus AI',
+    updated: 'Idle'
+  },
+  {
+    id: 'dec-jwt',
+    type: 'decision',
+    title: 'JWT vs Session Tokens',
+    x: 50, y: 100,
+    content: `Decision: Use JWT with refresh tokens
+
+Rationale:
+• Stateless — scales horizontally
+• No server-side session storage
+• Works across microservices
+
+Trade-offs accepted:
+• Token revocation requires blacklist
+• Larger payload size`,
+    tags: ['Decision', 'ADR-001'],
+    author: 'Celestial Arc',
+    updated: '2 days ago',
+    status: 'Accepted'
+  },
+  {
+    id: 'dec-rate-limit',
+    type: 'decision',
+    title: 'Rate Limiting Strategy',
+    x: 50, y: 500,
+    content: `Decision: Redis-backed sliding window
+
+Rationale:
+• More accurate than fixed window
+• Distributed across instances
+• Configurable per-endpoint
+
+Rejected alternatives:
+• In-memory (doesn't scale)
+• Token bucket (too complex for now)`,
+    tags: ['Decision', 'ADR-002'],
+    author: 'Celestial Arc',
+    updated: '1 day ago',
+    status: 'Accepted'
+  }
+];
+
+const connections = [
+  { from: 'auth-req', to: 'auth-service', type: 'implements' },
+  { from: 'auth-service', to: 'user-model', type: 'depends' },
+  { from: 'auth-service', to: 'auth-tests', type: 'tested_by' },
+  { from: 'auth-service', to: 'auth-docs', type: 'documented_in' },
+  { from: 'dec-jwt', to: 'auth-service', type: 'informs' },
+  { from: 'dec-rate-limit', to: 'auth-service', type: 'informs' },
+  { from: 'api-gateway', to: 'auth-service', type: 'routes_to' },
+  { from: 'agent-architect', to: 'auth-service', type: 'analyzes' },
+  { from: 'agent-security', to: 'auth-service', type: 'scans' },
+  { from: 'agent-test', to: 'auth-tests', type: 'generates' },
+  { from: 'agent-test', to: 'auth-service', type: 'covers' }
+];
+
+const timelineData = [
+  { time: 'Just now', type: 'commit', title: 'Fix: Remove hardcoded secret', desc: 'Security Agent detected hardcoded JWT secret. Replaced with env variable.', author: 'Security Agent', files: 'auth-service.ts' },
+  { time: '5 min ago', type: 'commit', title: 'Add: Token refresh endpoint', desc: 'Implemented POST /auth/refresh with sliding window validation.', author: 'Celestial Arc', files: 'auth-service.ts, auth.controller.ts' },
+  { time: '30 min ago', type: 'commit', title: 'Update: API documentation', desc: 'Documented new refresh token flow and error responses.', author: 'Doc Agent', files: 'auth-docs.md' },
+  { time: '2 hours ago', type: 'merge', title: 'Merge: Feature/auth-mfa', desc: 'Multi-factor authentication support merged into main.', author: 'Celestial Arc', files: '12 files changed' },
+  { time: '3 hours ago', type: 'deploy', title: 'Deploy: Staging v0.4.2', desc: 'Deployed to staging environment. All health checks passing.', author: 'CI/CD', files: 'saturn-api' },
+  { time: '1 day ago', type: 'issue', title: 'Issue: Rate limit bypass', desc: 'Potential bypass in rate limiting when X-Forwarded-For is spoofed.', author: 'Security Agent', files: 'rate-limiter.middleware.ts' },
+  { time: '2 days ago', type: 'commit', title: 'Decision: JWT over Sessions', desc: 'Architecture Decision Record created after team review.', author: 'Celestial Arc', files: 'ADR-001.md' }
+];
+
+const intelCards = [
+  { icon: '&#9888;', iconBg: 'rgba(248,81,73,0.15)', iconColor: '#f85149', title: 'Security Risk', desc: 'Hardcoded secret detected in auth-service.ts. Immediate attention required.', metric: '1 Critical', metricLabel: 'open vulnerability' },
+  { icon: '&#128200;', iconBg: 'rgba(63,185,80,0.15)', iconColor: '#3fb950', title: 'Test Coverage', desc: 'Overall coverage at 87%. auth-service.ts needs 3 more test cases.', metric: '87%', metricLabel: 'average coverage' },
+  { icon: '&#128161;', iconBg: 'rgba(88,166,255,0.15)', iconColor: '#58a6ff', title: 'Architecture Insight', desc: 'Circular dependency detected between auth and user modules.', metric: '3', metricLabel: 'circular deps found' },
+  { icon: '&#128295;', iconBg: 'rgba(163,113,247,0.15)', iconColor: '#a371f7', title: 'Technical Debt', desc: '2 deprecated patterns identified. Estimated 4h to refactor.', metric: '2', metricLabel: 'debt items' },
+  { icon: '&#128640;', iconBg: 'rgba(210,153,34,0.15)', iconColor: '#d29922', title: 'Performance', desc: 'Token validation takes 12ms avg. Redis cache could reduce to 2ms.', metric: '12ms', metricLabel: 'avg latency' },
+  { icon: '&#128220;', iconBg: 'rgba(121,192,255,0.15)', iconColor: '#79c0ff', title: 'Documentation', desc: 'API docs 94% complete. 2 endpoints missing documentation.', metric: '94%', metricLabel: 'docs complete' }
+];
+
+// ========== STATE ==========
+let canvasX = -200, canvasY = -100;
+let scale = 1;
+let isDragging = false;
+let dragStartX = 0, dragStartY = 0;
+let canvasStartX = 0, canvasStartY = 0;
+let selectedNodeId = null;
+let draggedNodeId = null;
+let nodeDragOffsetX = 0, nodeDragOffsetY = 0;
+let contextMenuPos = { x: 0, y: 0 };
+
+// ========== DOM ==========
+const canvas = document.getElementById('canvas');
+const canvasContainer = document.getElementById('canvasContainer');
+const rightPanel = document.getElementById('rightPanel');
+const panelTitle = document.getElementById('panelTitle');
+const panelContent = document.getElementById('panelContent');
+const tooltip = document.getElementById('tooltip');
+const contextMenu = document.getElementById('contextMenu');
+const zoomLevel = document.getElementById('zoomLevel');
+const coordX = document.getElementById('coordX');
+const coordY = document.getElementById('coordY');
+
+// ========== INIT ==========
+function init() {
+  renderNodes();
+  renderConnections();
+  renderTimeline();
+  renderIntel();
+  updateCanvasTransform();
+  setupEvents();
+}
+
+function renderNodes() {
+  nodes.forEach(node => {
+    const el = document.createElement('div');
+    el.className = 'node';
+    el.id = 'node-' + node.id;
+    el.style.left = node.x + 'px';
+    el.style.top = node.y + 'px';
+
+    const typeLabels = { code: 'CODE', arch: 'ARCH', req: 'REQ', test: 'TEST', doc: 'DOC', decision: 'DEC', agent: 'AI' };
+    const typeClasses = { code: 'node-type-code', arch: 'node-type-arch', req: 'node-type-req', test: 'node-type-test', doc: 'node-type-doc', decision: 'node-type-decision', agent: 'node-type-agent' };
+
+    let contentHtml = '';
+    if (node.type === 'code' || node.type === 'test') {
+      contentHtml = `<pre>${node.content}</pre>`;
+    } else {
+      contentHtml = `<div style="white-space:pre-wrap;font-size:12px;line-height:1.6;color:var(--text-secondary);">${node.content.replace(/\n/g, '<br>')}</div>`;
+    }
+
+    let tagsHtml = node.tags.map(t => `<span class="meta-tag">${t}</span>`).join('');
+
+    el.innerHTML = `
+      <div class="node-header">
+        <div class="node-type-icon ${typeClasses[node.type]}">${typeLabels[node.type]}</div>
+        <div class="node-title">${node.title}</div>
+        <div class="node-actions">
+          <div class="node-action" title="Connect">&#8596;</div>
+          <div class="node-action" title="More">&#8942;</div>
+        </div>
+      </div>
+      <div class="node-body">${contentHtml}</div>
+      <div class="node-meta">
+        ${tagsHtml}
+        <span style="margin-left:auto;">${node.updated}</span>
+      </div>
+    `;
+
+    el.addEventListener('mousedown', (e) => startNodeDrag(e, node.id));
+    el.addEventListener('click', (e) => { e.stopPropagation(); selectNode(node.id); });
+    el.addEventListener('mouseenter', (e) => showTooltip(e, node.title));
+    el.addEventListener('mouseleave', hideTooltip);
+
+    canvas.appendChild(el);
+  });
+}
+
+function renderConnections() {
+  // Clear existing connections
+  document.querySelectorAll('.connection-line').forEach(el => el.remove());
+
+  connections.forEach((conn, idx) => {
+    const fromNode = nodes.find(n => n.id === conn.from);
+    const toNode = nodes.find(n => n.id === conn.to);
+    if (!fromNode || !toNode) return;
+
+    const line = document.createElement('div');
+    line.className = 'connection-line';
+    line.id = 'conn-' + idx;
+
+    const x1 = fromNode.x + 190;
+    const y1 = fromNode.y + 40;
+    const x2 = toNode.x + 190;
+    const y2 = toNode.y + 40;
+
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const length = Math.sqrt(dx * dx + dy * dy);
+    const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+
+    line.style.left = x1 + 'px';
+    line.style.top = y1 + 'px';
+    line.style.width = length + 'px';
+    line.style.height = '2px';
+    line.style.transform = `rotate(${angle}deg)`;
+    line.style.transformOrigin = '0 50%';
+
+    // Use SVG for curved lines
+    line.innerHTML = `<svg width="${length}" height="20" style="position:absolute;top:-9px;left:0;">
+      <path d="M0,10 Q${length/2},10 ${length},10" stroke="var(--border)" stroke-width="1.5" fill="none"/>
+      <circle cx="${length}" cy="10" r="3" fill="var(--accent-cyan)" opacity="0.6"/>
+    </svg>`;
+
+    canvas.appendChild(line);
+  });
+}
+
+function renderTimeline() {
+  const container = document.getElementById('timelineContent');
+  timelineData.forEach(item => {
+    const el = document.createElement('div');
+    el.className = `timeline-item ${item.type}`;
+    el.innerHTML = `
+      <div class="timeline-time">${item.time}</div>
+      <div class="timeline-content">
+        <div class="tl-title">${item.title}</div>
+        <div class="tl-desc">${item.desc}</div>
+        <div class="tl-meta">
+          <span>By ${item.author}</span>
+          <span>${item.files}</span>
+        </div>
+      </div>
+    `;
+    container.appendChild(el);
+  });
+}
+
+function renderIntel() {
+  const grid = document.getElementById('intelGrid');
+  intelCards.forEach(card => {
+    const el = document.createElement('div');
+    el.className = 'intel-card';
+    el.innerHTML = `
+      <div class="card-icon" style="background:${card.iconBg};color:${card.iconColor};">${card.icon}</div>
+      <div class="card-title">${card.title}</div>
+      <div class="card-desc">${card.desc}</div>
+      <div class="card-metric">${card.metric}</div>
+      <div class="card-metric-label">${card.metricLabel}</div>
+    `;
+    grid.appendChild(el);
+  });
+}
+
+// ========== CANVAS INTERACTIONS ==========
+function setupEvents() {
+  // Canvas pan
+  canvasContainer.addEventListener('mousedown', (e) => {
+    if (e.target === canvasContainer || e.target === canvas || e.target.id === 'canvas') {
+      isDragging = true;
+      dragStartX = e.clientX;
+      dragStartY = e.clientY;
+      canvasStartX = canvasX;
+      canvasStartY = canvasY;
+      canvas.classList.add('grabbing');
+    }
+  });
+
+  document.addEventListener('mousemove', (e) => {
+    if (isDragging && !draggedNodeId) {
+      const dx = (e.clientX - dragStartX) / scale;
+      const dy = (e.clientY - dragStartY) / scale;
+      canvasX = canvasStartX + dx;
+      canvasY = canvasStartY + dy;
+      updateCanvasTransform();
+      updateCoords();
+    }
+    if (draggedNodeId) {
+      const node = nodes.find(n => n.id === draggedNodeId);
+      if (node) {
+        const rect = canvasContainer.getBoundingClientRect();
+        node.x = (e.clientX - rect.left - canvasX * scale) / scale - nodeDragOffsetX;
+        node.y = (e.clientY - rect.top - canvasY * scale) / scale - nodeDragOffsetY;
+        const el = document.getElementById('node-' + node.id);
+        if (el) {
+          el.style.left = node.x + 'px';
+          el.style.top = node.y + 'px';
+        }
+        renderConnections();
+      }
+    }
+    updateTooltipPosition(e);
+  });
+
+  document.addEventListener('mouseup', () => {
+    isDragging = false;
+    draggedNodeId = null;
+    canvas.classList.remove('grabbing');
+  });
+
+  // Zoom
+  canvasContainer.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const delta = e.deltaY > 0 ? 0.9 : 1.1;
+    const newScale = Math.max(0.3, Math.min(3, scale * delta));
+    if (newScale !== scale) {
+      scale = newScale;
+      updateCanvasTransform();
+      zoomLevel.textContent = Math.round(scale * 100) + '%';
+    }
+  });
+
+  // Context menu
+  canvasContainer.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    contextMenuPos = { x: e.clientX, y: e.clientY };
+    contextMenu.style.left = e.clientX + 'px';
+    contextMenu.style.top = e.clientY + 'px';
+    contextMenu.classList.add('visible');
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!contextMenu.contains(e.target)) {
+      contextMenu.classList.remove('visible');
+    }
+  });
+
+  // Search
+  document.getElementById('searchInput').addEventListener('input', (e) => {
+    const query = e.target.value.toLowerCase();
+    nodes.forEach(node => {
+      const el = document.getElementById('node-' + node.id);
+      if (el) {
+        const match = node.title.toLowerCase().includes(query) ||
+                      node.content.toLowerCase().includes(query) ||
+                      node.tags.some(t => t.toLowerCase().includes(query));
+        el.style.opacity = query && !match ? '0.2' : '1';
+      }
+    });
+  });
+}
+
+function updateCanvasTransform() {
+  canvas.style.transform = `translate(${canvasX * scale}px, ${canvasY * scale}px) scale(${scale})`;
+}
+
+function updateCoords() {
+  coordX.textContent = Math.round(-canvasX);
+  coordY.textContent = Math.round(-canvasY);
+}
+
+// ========== NODE DRAG ==========
+function startNodeDrag(e, nodeId) {
+  e.stopPropagation();
+  draggedNodeId = nodeId;
+  const node = nodes.find(n => n.id === nodeId);
+  const rect = canvasContainer.getBoundingClientRect();
+  nodeDragOffsetX = (e.clientX - rect.left - canvasX * scale) / scale - node.x;
+  nodeDragOffsetY = (e.clientY - rect.top - canvasY * scale) / scale - node.y;
+  const el = document.getElementById('node-' + nodeId);
+  if (el) el.classList.add('dragging');
+}
+
+// ========== NODE SELECTION ==========
+function selectNode(nodeId) {
+  // Deselect previous
+  if (selectedNodeId) {
+    const prev = document.getElementById('node-' + selectedNodeId);
+    if (prev) prev.classList.remove('selected');
+  }
+
+  selectedNodeId = nodeId;
+  const el = document.getElementById('node-' + nodeId);
+  if (el) el.classList.add('selected');
+
+  const node = nodes.find(n => n.id === nodeId);
+  if (node) {
+    showPanel(node);
+    highlightConnections(nodeId);
+  }
+}
+
+function showPanel(node) {
+  rightPanel.classList.remove('collapsed');
+  panelTitle.textContent = node.title;
+
+  const typeNames = { code: 'Code', arch: 'Architecture', req: 'Requirement', test: 'Test', doc: 'Documentation', decision: 'Decision', agent: 'AI Agent' };
+  const typeColors = { code: '#58a6ff', arch: '#a371f7', req: '#d29922', test: '#3fb950', doc: '#79c0ff', decision: '#f778ba', agent: '#58a6ff' };
+
+  let content = `
+    <div class="panel-section">
+      <div class="panel-section-title">Properties</div>
+      <div class="detail-row">
+        <div class="detail-label">Type</div>
+        <div class="detail-value" style="color:${typeColors[node.type]}">${typeNames[node.type]}</div>
+      </div>
+      <div class="detail-row">
+        <div class="detail-label">Author</div>
+        <div class="detail-value">${node.author}</div>
+      </div>
+      <div class="detail-row">
+        <div class="detail-label">Updated</div>
+        <div class="detail-value">${node.updated}</div>
+      </div>
+  `;
+
+  if (node.lines) {
+    content += `
+      <div class="detail-row">
+        <div class="detail-label">Lines</div>
+        <div class="detail-value">${node.lines}</div>
+      </div>
+    `;
+  }
+
+  if (node.coverage !== undefined) {
+    const covColor = node.coverage >= 90 ? 'var(--accent-green)' : node.coverage >= 70 ? 'var(--accent-orange)' : 'var(--accent-red)';
+    content += `
+      <div class="detail-row">
+        <div class="detail-label">Coverage</div>
+        <div class="detail-value" style="color:${covColor};font-weight:600;">${node.coverage}%</div>
+      </div>
+    `;
+  }
+
+  if (node.status) {
+    content += `
+      <div class="detail-row">
+        <div class="detail-label">Status</div>
+        <div class="detail-value" style="color:var(--accent-green);font-weight:600;">${node.status}</div>
+      </div>
+    `;
+  }
+
+  content += `
+      <div class="detail-row">
+        <div class="detail-label">Tags</div>
+        <div class="detail-value">${node.tags.map(t => `<span class="meta-tag">${t}</span>`).join(' ')}</div>
+      </div>
+    </div>
+  `;
+
+  // Related nodes
+  const related = connections.filter(c => c.from === node.id || c.to === node.id);
+  if (related.length > 0) {
+    content += `<div class="panel-section"><div class="panel-section-title">Relationships (${related.length})</div>`;
+    related.forEach(conn => {
+      const isFrom = conn.from === node.id;
+      const otherId = isFrom ? conn.to : conn.from;
+      const other = nodes.find(n => n.id === otherId);
+      if (other) {
+        content += `
+          <div class="relation-item" onclick="focusNode('${other.id}')">
+            <span class="rel-type">${conn.type}</span>
+            <span>${other.title}</span>
+          </div>
+        `;
+      }
+    });
+    content += `</div>`;
+  }
+
+  // AI Insights for certain nodes
+  if (node.type === 'code' || node.type === 'agent') {
+    content += `
+      <div class="panel-section">
+        <div class="panel-section-title">AI Insights</div>
+    `;
+
+    if (node.id === 'auth-service') {
+      content += `
+        <div class="ai-insight">
+          <div class="insight-header">&#129302; Architect Agent</div>
+          <div class="insight-text">Consider extracting token validation into a separate <code>TokenValidator</code> service to reduce coupling and improve testability.</div>
+        </div>
+        <div class="ai-insight">
+          <div class="insight-header" style="color:var(--accent-orange)">&#9888; Security Agent</div>
+          <div class="insight-text">Line 34 contains a hardcoded secret. Replace with <code>process.env.JWT_SECRET</code> and add to your secret management.</div>
+        </div>
+      `;
+    } else if (node.id === 'auth-tests') {
+      content += `
+        <div class="ai-insight">
+          <div class="insight-header">&#129516; Test Agent</div>
+          <div class="insight-text">Missing test cases for: expired token handling, concurrent refresh requests, and malformed JWT payloads.</div>
+        </div>
+      `;
+    } else if (node.id === 'agent-security') {
+      content += `
+        <div class="ai-insight">
+          <div class="insight-header">&#128200; Analysis Complete</div>
+          <div class="insight-text">Scanned 142 lines across 3 files. Found 1 critical issue, 0 warnings, 3 informational notes.</div>
+        </div>
+      `;
+    } else {
+      content += `
+        <div class="ai-insight">
+          <div class="insight-header">&#129302; Nexus AI</div>
+          <div class="insight-text">No specific insights for this node. The AI agents are continuously monitoring your project for patterns and improvements.</div>
+        </div>
+      `;
+    }
+
+    content += `</div>`;
+  }
+
+  panelContent.innerHTML = content;
+}
+
+function highlightConnections(nodeId) {
+  document.querySelectorAll('.connection-line').forEach((el, idx) => {
+    const conn = connections[idx];
+    if (conn && (conn.from === nodeId || conn.to === nodeId)) {
+      el.classList.add('active');
+    } else {
+      el.classList.remove('active');
+    }
+  });
+}
+
+function closePanel() {
+  rightPanel.classList.add('collapsed');
+  if (selectedNodeId) {
+    const el = document.getElementById('node-' + selectedNodeId);
+    if (el) el.classList.remove('selected');
+    selectedNodeId = null;
+  }
+  document.querySelectorAll('.connection-line').forEach(el => el.classList.remove('active'));
+}
+
+// ========== VIEW SWITCHING ==========
+function switchView(view) {
+  // Update buttons
+  document.querySelectorAll('.view-switcher button').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.view === view);
+  });
+
+  // Hide all views
+  canvas.style.display = 'none';
+  document.getElementById('graphView').classList.remove('active');
+  document.getElementById('timelineView').classList.remove('active');
+  document.getElementById('intelView').classList.remove('active');
+
+  // Show selected view
+  if (view === 'canvas') {
+    canvas.style.display = 'block';
+  } else if (view === 'graph') {
+    document.getElementById('graphView').classList.add('active');
+    drawGraph();
+  } else if (view === 'timeline') {
+    document.getElementById('timelineView').classList.add('active');
+  } else if (view === 'intel') {
+    document.getElementById('intelView').classList.add('active');
+  }
+}
+
+function resetView() {
+  canvasX = -200;
+  canvasY = -100;
+  scale = 1;
+  updateCanvasTransform();
+  zoomLevel.textContent = '100%';
+  switchView('canvas');
+}
+
+// ========== FOCUS NODE ==========
+function focusNode(nodeId) {
+  switchView('canvas');
+  const node = nodes.find(n => n.id === nodeId);
+  if (node) {
+    canvasX = -node.x + canvasContainer.clientWidth / 2 / scale - 150;
+    canvasY = -node.y + canvasContainer.clientHeight / 2 / scale - 100;
+    updateCanvasTransform();
+    selectNode(nodeId);
+  }
+}
+
+// ========== GRAPH VIEW ==========
+function drawGraph() {
+  const cvs = document.getElementById('graphCanvas');
+  const ctx = cvs.getContext('2d');
+  const w = canvasContainer.clientWidth;
+  const h = canvasContainer.clientHeight;
+  cvs.width = w;
+  cvs.height = h;
+
+  ctx.clearRect(0, 0, w, h);
+
+  // Draw connections
+  connections.forEach(conn => {
+    const from = nodes.find(n => n.id === conn.from);
+    const to = nodes.find(n => n.id === conn.to);
+    if (!from || !to) return;
+
+    const fx = from.x + 190;
+    const fy = from.y + 40;
+    const tx = to.x + 190;
+    const ty = to.y + 40;
+
+    ctx.beginPath();
+    ctx.moveTo(fx, fy);
+    ctx.quadraticCurveTo((fx + tx) / 2, fy, tx, ty);
+    ctx.strokeStyle = '#30363d';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Arrow
+    const angle = Math.atan2(ty - fy, tx - fx);
+    ctx.beginPath();
+    ctx.moveTo(tx - 10 * Math.cos(angle - 0.3), ty - 10 * Math.sin(angle - 0.3));
+    ctx.lineTo(tx, ty);
+    ctx.lineTo(tx - 10 * Math.cos(angle + 0.3), ty - 10 * Math.sin(angle + 0.3));
+    ctx.fillStyle = '#58a6ff';
+    ctx.fill();
+  });
+
+  // Draw nodes
+  const colors = { code: '#58a6ff', arch: '#a371f7', req: '#d29922', test: '#3fb950', doc: '#79c0ff', decision: '#f778ba', agent: '#58a6ff' };
+  nodes.forEach(node => {
+    const cx = node.x + 100;
+    const cy = node.y + 30;
+    const r = 18;
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = colors[node.type] || '#8b949e';
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 3, 0, Math.PI * 2);
+    ctx.strokeStyle = colors[node.type] + '40';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = '#c9d1d9';
+    ctx.font = '11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(node.title.substring(0, 20), cx, cy + r + 16);
+  });
+}
+
+// ========== CONTEXT MENU ACTIONS ==========
+function createNodeAtCursor(type) {
+  contextMenu.classList.remove('visible');
+  const rect = canvasContainer.getBoundingClientRect();
+  const x = (contextMenuPos.x - rect.left - canvasX * scale) / scale;
+  const y = (contextMenuPos.y - rect.top - canvasY * scale) / scale;
+
+  const typeLabels = { code: 'New Code', arch: 'New Architecture', req: 'New Requirement', decision: 'New Decision', agent: 'New AI Agent' };
+  const id = 'new-' + Date.now();
+
+  const newNode = {
+    id: id,
+    type: type,
+    title: typeLabels[type] || 'New Node',
+    x: x,
+    y: y,
+    content: 'Double-click to edit this node...',
+    tags: ['New'],
+    author: 'Celestial Arc',
+    updated: 'Just now'
+  };
+
+  nodes.push(newNode);
+
+  const el = document.createElement('div');
+  el.className = 'node';
+  el.id = 'node-' + id;
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+
+  const typeClasses = { code: 'node-type-code', arch: 'node-type-arch', req: 'node-type-req', test: 'node-type-test', doc: 'node-type-doc', decision: 'node-type-decision', agent: 'node-type-agent' };
+  const shortLabels = { code: 'CODE', arch: 'ARCH', req: 'REQ', test: 'TEST', doc: 'DOC', decision: 'DEC', agent: 'AI' };
+
+  el.innerHTML = `
+    <div class="node-header">
+      <div class="node-type-icon ${typeClasses[type]}">${shortLabels[type]}</div>
+      <div class="node-title">${newNode.title}</div>
+      <div class="node-actions">
+        <div class="node-action">&#8596;</div>
+        <div class="node-action">&#8942;</div>
+      </div>
+    </div>
+    <div class="node-body">
+      <div style="white-space:pre-wrap;font-size:12px;line-height:1.6;color:var(--text-secondary);">${newNode.content}</div>
+    </div>
+    <div class="node-meta">
+      <span class="meta-tag">New</span>
+      <span style="margin-left:auto;">Just now</span>
+    </div>
+  `;
+
+  el.addEventListener('mousedown', (e) => startNodeDrag(e, id));
+  el.addEventListener('click', (e) => { e.stopPropagation(); selectNode(id); });
+
+  canvas.appendChild(el);
+  selectNode(id);
+}
+
+// ========== TOOLTIP ==========
+function showTooltip(e, text) {
+  tooltip.textContent = text;
+  tooltip.classList.add('visible');
+  updateTooltipPosition(e);
+}
+
+function hideTooltip() {
+  tooltip.classList.remove('visible');
+}
+
+function updateTooltipPosition(e) {
+  if (tooltip.classList.contains('visible')) {
+    tooltip.style.left = (e.clientX + 12) + 'px';
+    tooltip.style.top = (e.clientY + 12) + 'px';
+  }
+}
+
+// ========== START ==========
+init();
+</script>
+</body>
+</html>
